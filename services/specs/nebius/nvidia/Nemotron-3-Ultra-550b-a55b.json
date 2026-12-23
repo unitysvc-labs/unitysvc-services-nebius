@@ -35,7 +35,7 @@
     "pricing_note": "$1 / $3 per 1M input/output tokens",
     "provider_display_name": "Nebius",
     "service_type": "llm",
-    "status": "ready",
+    "status": "deprecated",
     "supports_function_calling": true
   }
 }
