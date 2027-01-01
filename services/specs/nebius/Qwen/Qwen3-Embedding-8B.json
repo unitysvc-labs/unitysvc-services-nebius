@@ -38,5 +38,5 @@
     "status": "ready",
     "supports_function_calling": false
   },
-  "template": "embedding"
+  "template": "nebius-embedding"
 }
