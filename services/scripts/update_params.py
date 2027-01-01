@@ -18,6 +18,7 @@ import httpx
 
 from unitysvc_sellers.model_data import ModelDataFetcher, ModelDataLookup
 from unitysvc_sellers.params_render import write_params_from_iterator
+from unitysvc_sellers.utils import dump_canonical_json
 
 # Provider Configuration
 PROVIDER_NAME = "nebius"
@@ -350,10 +351,26 @@ def main():
     # fetch error, empty enumeration, an unverifiable price on a service that
     # already publishes one) exits non-zero instead of reaching this call with
     # a short list.
+    # A template produces one service_type, so embedding services name their
+    # own template (templates/embedding/); chat models use templates/.
+    embedding_names: list[str] = []
+
+    def models() -> Iterator[dict]:
+        for model in source.iter_models():
+            if model["service_type"] == "embedding":
+                embedding_names.append(model["service_name"])
+            yield model
+
     stats = write_params_from_iterator(
-        iterator=source.iter_models(),
+        iterator=models(),
         output_dir=SCRIPT_DIR.parent / "specs",
     )
+
+    for name in embedding_names:
+        path = SPECS_DIR / f"{name}.json"
+        data = json.loads(path.read_text())
+        data["template"] = "embedding"
+        path.write_text(dump_canonical_json(data))
     print(f"\nDone: {stats}")
     print(f"New: {stats['new']}, deprecated: {stats['deprecated']}")
 

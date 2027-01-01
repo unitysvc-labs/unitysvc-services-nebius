@@ -15,8 +15,8 @@
     script emits a one-line brief, so compose the rest here). #}
 {%- set _base = description | default(display_name ~ ' — a ' ~ service_type ~ ' model served by ' ~ provider_display_name, true) %}
 {%- set _dual = ' — callable in both OpenAI and Anthropic API styles through the UnitySVC gateway.' %}
-{%- set _brief = (_base ~ _dual) if ((_base | length) + (_dual | length) < 195) else _base %}
-{%- set _ctx = ' with a ' ~ details.context_length ~ '-token context window' if details.context_length else '' %}
+{%- set _brief = (_base ~ _dual) if ((_base ~ _dual) | length < 195) else _base %}
+{%- set _ctx = ' with a ' ~ details.context_length ~ '-token context window' if details.context_length | default(none) else '' %}
 {%- if service_type == "embedding" %}
 {%- set _detail = display_name ~ ' is served by ' ~ provider_display_name ~ ' over an OpenAI-compatible embeddings API' ~ _ctx ~ '. Requests are proxied through the UnitySVC gateway.' %}
 {%- set _howto = 'Reach it through the UnitySVC gateway with your own ' ~ provider_display_name ~ ' API key (the byok channel). POST OpenAI-style embedding requests; see the code examples for details.' %}
@@ -43,8 +43,8 @@
     caller GETS, which is not the same axis as service_type. The populator
     writes this into every param file; the map here is the fallback for a param
     file that predates it. -#}
-{%- set _cap = {"llm": "chat", "embedding": "embed", "rerank": "rerank"}.get(service_type, "chat") %}
-{%- set _capabilities = capabilities | default([_cap]) %}
+{%- set _cap = "embed" if service_type == "embedding" else ("rerank" if service_type == "rerank" else "chat") %}
+{%- set _capabilities = capabilities | default([_cap], true) %}
   "capabilities": {{ _capabilities | tojson }},
   "status": "{{ status | default('ready') }}",
   "currency": "USD",
@@ -64,11 +64,10 @@
     llm_translator below exposes the OpenAI upstream in both dialects.  The
     embeddings endpoint is OpenAI-only, so it declares just the OpenAI dialect
     and carries no translator. #}
-{%- set _details = details.copy() %}
 {%- if service_type == "embedding" %}
-{%- set _ = _details.update({"input_formats": ["openai"], "output_formats": ["openai_response"]}) %}
+{%- set _details = details | merge({"input_formats": ["openai"], "output_formats": ["openai_response"]}) %}
 {%- else %}
-{%- set _ = _details.update({"input_formats": ["openai", "anthropic"], "output_formats": ["openai_response", "anthropic_response"]}) %}
+{%- set _details = details | merge({"input_formats": ["openai", "anthropic"], "output_formats": ["openai_response", "anthropic_response"]}) %}
 {%- endif %}
   "details": {{ _details | tojson }},
 {%- if payout_price %}

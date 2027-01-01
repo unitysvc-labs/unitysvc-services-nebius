@@ -23,12 +23,12 @@
     Composed here rather than written into the param file because
     scripts/update_params.py rebuilds list_price on the nightly populate run
     (02:00 UTC) and would drop a hand-edited description within a day.
-    dict(...) overrides only the description, leaving price/type alone, and
+    `merge` overrides only the description, leaving price/type alone, and
     copies rather than mutates — update_params.py hands the SAME dict object
     to list_price and payout_price, and payout_price is seller-facing copy
     that must not pick up the customer-facing pill. #}
 {%- set _rate = (' | usage is billed by ' ~ provider_display_name ~ ' directly at ' ~ pricing_note) if pricing_note else '' %}
-  "list_price": {{ dict(list_price, description='Free ~ BYOK' ~ _rate) | tojson }},
+  "list_price": {{ list_price | merge({"description": 'Free ~ BYOK' ~ _rate}) | tojson }},
 {%- endif %}
   "user_access_interfaces": {
     "provider_api": {
